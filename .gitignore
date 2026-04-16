@@ -3,5 +3,7 @@ __pycache__/
 *.pyc
 .env
 Outputs/
+Logs/
+.vscode/
 *.wav
 *.mp3
