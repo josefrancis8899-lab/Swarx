@@ -1,0 +1,11 @@
+swarx_env/
+__pycache__/
+Outputs/
+Uploads/
+Data/
+*.wav
+*.mp3
+*.pkl
+*.pt
+*.ckpt
+node_modules/

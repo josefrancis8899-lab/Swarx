@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwarX Studio — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #f7f6f4;
+            --surface: #ffffff;
+            --border: #e8e6e1;
+            --border-light: #f0ede8;
+            --text: #1a1a1a;
+            --muted: #8a8680;
+            --muted2: #c5c0ba;
+            --accent: #7c4dff;
+            --accent2: #e91e8c;
+            --gradient: linear-gradient(135deg, #7c4dff, #e91e8c);
+        }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            background-image: radial-gradient(circle at 10% 10%, rgba(124,77,255,0.04) 0%, transparent 40%), radial-gradient(circle at 90% 90%, rgba(233,30,140,0.03) 0%, transparent 40%);
+        }
+        /* NAVBAR */
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .brand { font-family: 'DM Serif Display', serif; font-size: 1.4rem; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .nav-right { display: flex; align-items: center; gap: 14px; }
+        .nav-user { display: flex; align-items: center; gap: 10px; }
+        .nav-user span { font-size: 0.9rem; color: var(--muted); }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--gradient); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.85rem; }
+        .logout-btn { font-size: 0.8rem; color: var(--muted); cursor: pointer; padding: 6px 14px; border: 1px solid var(--border); border-radius: 8px; background: none; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+        .logout-btn:hover { border-color: #bbb; color: var(--text); }
+        /* LAYOUT */
+        .layout { display: grid; grid-template-columns: 320px 1fr 1fr; gap: 16px; padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+        /* CARD */
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; }
+        .card-title { font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        /* AUDIO INPUT - spans 2 rows */
+        .audio-input { grid-column: 1; grid-row: 1 / 3; }
+        .card-desc { font-size: 0.83rem; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+        .drop-zone { border: 1.5px dashed #d4d0ca; border-radius: 14px; padding: 36px 20px; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg); margin-bottom: 14px; }
+        .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: rgba(124,77,255,0.03); }
+        .drop-zone.has-file { border-color: var(--accent); background: rgba(124,77,255,0.04); }
+        .drop-icon { font-size: 2.4rem; margin-bottom: 10px; }
+        .drop-title { font-size: 0.92rem; font-weight: 600; margin-bottom: 5px; }
+        .drop-sub { font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; }
+        .browse-btn { display: inline-block; padding: 7px 18px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.83rem; font-weight: 500; cursor: pointer; background: var(--surface); font-family: 'DM Sans', sans-serif; transition: all 0.2s; color: var(--text); }
+        .browse-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .file-ready { font-size: 0.8rem; color: var(--accent); font-weight: 500; margin-top: 10px; }
+        .analyze-btn { width: 100%; padding: 13px; background: var(--gradient); border: none; border-radius: 12px; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s, transform 0.1s; margin-top: 6px; }
+        .analyze-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+        .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .analyze-btn.done { background: linear-gradient(135deg, #22c55e, #16a34a); }
+        .status-text { font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: 10px; min-height: 18px; }
+        /* WAVEFORM - spans 2 cols */
+        .waveform-card { grid-column: 2 / 4; grid-row: 1; }
+        .waveform-display { height: 88px; background: var(--bg); border-radius: 10px; border: 1px solid var(--border-light); display: flex; align-items: center; gap: 2px; padding: 10px 12px; overflow: hidden; }
+        .w-bar { width: 3px; background: var(--border); border-radius: 2px; transition: height 0.4s ease; flex-shrink: 0; }
+        .waveform-display.active .w-bar { background: linear-gradient(180deg, var(--accent), var(--accent2)); }
+        /* INTELLIGENCE */
+        .intelligence-card { grid-column: 2; grid-row: 2; }
+        .intel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+        .intel-cell { background: var(--surface); padding: 14px 16px; }
+        .intel-label { font-size: 0.68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; padding-left: 8px; border-left: 3px solid var(--accent); }
+        .intel-cell:nth-child(2) .intel-label { border-left-color: var(--accent2); }
+        .intel-value { font-size: 1.15rem; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+        .intel-conf { font-size: 0.75rem; font-weight: 500; color: var(--accent); }
+        .intel-cell:nth-child(2) .intel-conf { color: var(--accent2); }
+        .empty-val { color: var(--muted2) !important; font-weight: 400 !important; }
+        .tonic-box { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 12px; padding: 14px 16px; }
+        .tonic-label { font-size: 0.68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+        .tonic-val { font-size: 1.9rem; font-weight: 700; color: var(--text); }
+        .tonic-unit { font-size: 0.9rem; color: var(--muted); font-weight: 400; margin-left: 4px; }
+        /* SWARA */
+        .swara-card { grid-column: 3; grid-row: 2; }
+        .swara-bars { display: flex; align-items: flex-end; justify-content: space-between; height: 110px; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--border-light); margin-bottom: 8px; }
+        .swara-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 5px; }
+        .s-bar { width: 100%; max-width: 28px; border-radius: 3px 3px 0 0; background: var(--border-light); transition: height 0.7s cubic-bezier(0.34,1.56,0.64,1), background 0.4s; min-height: 4px; }
+        .s-bar.lit { background: linear-gradient(180deg, var(--accent), var(--accent2)); }
+        .swara-name { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+        /* SPECTROGRAM */
+        .spectrogram-card { grid-column: 2; grid-row: 3; }
+        .spec-display { height: 110px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border-light); overflow: hidden; display: flex; align-items: flex-end; gap: 1px; padding: 0 4px 4px; }
+        .sp-bar { flex: 1; border-radius: 2px 2px 0 0; background: var(--border-light); transition: height 0.5s ease; min-height: 2px; }
+        .spec-display.active .sp-bar { background: linear-gradient(180deg, #f59e0b, #ef4444, #8b5cf6); }
+        /* DEMUCS */
+        .demucs-card { grid-column: 3; grid-row: 3; }
+        .stem-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border-light); border-radius: 10px; background: var(--bg); margin-bottom: 8px; transition: border-color 0.2s; }
+        .stem-row:hover { border-color: var(--border); }
+        .stem-icon { font-size: 1.1rem; }
+        .stem-name { font-size: 0.85rem; font-weight: 500; flex: 1; }
+        .stem-player { flex: 2; height: 28px; border-radius: 20px; width: 100%; }
+        .stem-placeholder { font-size: 0.75rem; color: var(--muted2); }
+        .stems-empty { font-size: 0.83rem; color: var(--muted2); }
+        /* FADE ANIM */
+        @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+        .fade-up { animation: fadeUp 0.35s ease forwards; }
+        /* ═══════════════════════════════════════════════════════════════════ */
+        /* MINIMAL AESTHETIC PIPELINE ANIMATION MODAL */
+        /* ═══════════════════════════════════════════════════════════════════ */
+        
+        /* Simple dark backdrop */
+        .pipeline-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 26, 26, 0.5);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 9998;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .pipeline-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* Minimal animations */
+        @keyframes modalFadeScale {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+        
+        @keyframes gentleFloat {
+            0%, 100% {
+                transform: translate(-50%, -50%) translateY(0px);
+            }
+            50% {
+                transform: translate(-50%, -50%) translateY(-6px);
+            }
+        }
+        
+        @keyframes fadeInOut {
+            0%, 100% {
+                opacity: 0;
+            }
+            10%, 90% {
+                opacity: 1;
+            }
+        }
+        
+        /* Main modal - minimal glass */
+        .pipeline-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 44px 52px;
+            z-index: 9999;
+            text-align: center;
+            width: 90%;
+            max-width: 440px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+        
+        .pipeline-modal.active {
+            opacity: 1;
+            visibility: visible;
+            animation: 
+                modalFadeScale 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                gentleFloat 2.5s ease-in-out infinite;
+        }
+        
+        /* Clean text styling */
+        .pipeline-modal-text {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            margin: 0 0 18px 0;
+            line-height: 1.3;
+            color: #ffffff;
+            opacity: 0.95;
+            min-height: 2.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        
+        /* Smooth fade transition for text */
+        .pipeline-modal-text.fade {
+            animation: fadeInOut 0.5s ease;
+        }
+        
+        /* Minimal status text */
+        .pipeline-modal-status {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.75);
+            margin: 0;
+            font-weight: 500;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        /* Simple animated dots */
+        .pipeline-dots {
+            display: inline-flex;
+            gap: 5px;
+        }
+        
+        @keyframes dotBounce {
+            0%, 80%, 100% {
+                opacity: 0.5;
+                transform: translateY(0px);
+            }
+            40% {
+                opacity: 1;
+                transform: translateY(-4px);
+            }
+        }
+        
+        .pipeline-dots span {
+            display: inline-block;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: rgba(124, 77, 255, 0.8);
+            animation: dotBounce 1.4s ease-in-out infinite;
+        }
+        
+        .pipeline-dots span:nth-child(2) {
+            animation-delay: 0.15s;
+        }
+        
+        .pipeline-dots span:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="brand">SwarX Studio</div>
+    <div class="nav-right">
+        <div class="nav-user">
+            <span id="userLabel">Demo User</span>
+            <div class="avatar" id="avatarEl">D</div>
+        </div>
+        <button class="logout-btn" onclick="logout()">Sign out</button>
+    </div>
+</nav>
+
+<!-- PIPELINE ANIMATION MODAL -->
+<div class="pipeline-backdrop" id="pipelineBackdrop"></div>
+<div class="pipeline-modal" id="pipelineModal">
+    <p class="pipeline-modal-text" id="pipelineText">🚀</p>
+    <div class="pipeline-modal-status">
+        Processing
+        <div class="pipeline-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    </div>
+</div>
+
+<div class="layout">
+
+    <!-- AUDIO INPUT -->
+    <div class="card audio-input">
+        <div class="card-title">🎵 Audio Input</div>
+        <p class="card-desc">Upload a classical Indian music file for deep analysis.</p>
+        <input type="file" id="audioFile" accept="audio/*" style="display:none">
+        <div class="drop-zone" id="dropZone" style="cursor:pointer;display:block">
+            <div class="drop-icon">📤</div>
+            <div class="drop-title" id="dropTitle">Click here to select audio file</div>
+            <div class="drop-sub">Supports WAV, FLAC, MP3 (Max 50MB)</div>
+            <span style="display:inline-block;padding:7px 18px;border:1px solid #d4d0ca;border-radius:8px;font-size:0.83rem;font-weight:500;background:#fff;color:#1a1a1a;margin-top:4px">Browse Files</span>
+        </div>
+        <p class="file-ready" id="fileReady"></p>
+        <button id="analyzeBtn" class="analyze-btn" disabled>Analyze Audio</button>
+        <p class="status-text" id="statusText"></p>
+    </div>
+
+    <!-- WAVEFORM -->
+    <div class="card waveform-card">
+        <div class="card-title">〰️ Source Waveform</div>
+        <div class="waveform-display" id="waveformDisplay"></div>
+    </div>
+
+    <!-- INTELLIGENCE -->
+    <div class="card intelligence-card">
+        <div class="card-title">⚡ Intelligence Output</div>
+        <div class="intel-grid">
+            <div class="intel-cell">
+                <div class="intel-label">Instrument</div>
+                <div class="intel-value empty-val" id="instrValue">--</div>
+                <div class="intel-conf" id="instrConf"></div>
+            </div>
+            <div class="intel-cell">
+                <div class="intel-label">Raga Pred</div>
+                <div class="intel-value empty-val" id="ragaValue">--</div>
+                <div class="intel-conf" id="ragaConf"></div>
+            </div>
+        </div>
+        <div class="tonic-box">
+            <div class="tonic-label">Tonic Frequency Core (Sa)</div>
+            <span class="tonic-val empty-val" id="tonicValue">--·-·</span>
+            <span class="tonic-unit" id="tonicUnit"></span>
+        </div>
+    </div>
+
+    <!-- SWARA DISTRIBUTION -->
+    <div class="card swara-card">
+        <div class="card-title">📊 Swara Distribution</div>
+        <div class="swara-bars" id="swaraBars"></div>
+    </div>
+
+    <!-- SPECTROGRAM -->
+    <div class="card spectrogram-card">
+        <div class="card-title">🌈 Spectrogram</div>
+        <div class="spec-display" id="specDisplay"></div>
+    </div>
+
+    <!-- DEMUCS -->
+    <div class="card demucs-card">
+        <div class="card-title">🎛️ Demucs Isolation Network</div>
+        <div id="stemsList"><p class="stems-empty">Upload and analyze audio to see separated stems.</p></div>
+    </div>
+
+</div>
+<script>
+    console.log("🔥 SCRIPT VERSION 2 LOADED");
+    // Auth guard
+    if (!localStorage.getItem("token")) window.location.href = "login.html";
+    console.log("%c✅ FIXED dashboard loaded — detected_instruments will render", "color:green;font-weight:bold");
+
+    function logout() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("userEmail");
+        window.location.href = "login.html";
+    }
+
+    // User display
+    const email = localStorage.getItem("userEmail") || "demo@swarx.ai";
+    const name = email.split("@")[0];
+    document.getElementById("userLabel").textContent = name.charAt(0).toUpperCase() + name.slice(1);
+    document.getElementById("avatarEl").textContent = name.charAt(0).toUpperCase();
+
+    // Build waveform bars
+    const waveformDisplay = document.getElementById("waveformDisplay");
+    for (let i = 0; i < 90; i++) {
+        const b = document.createElement("div");
+        b.className = "w-bar";
+        b.style.height = "4px";
+        waveformDisplay.appendChild(b);
+    }
+
+    // Build swara bars — mapped to API swara_distribution keys
+    // API returns keys like "Sa", "Re", "Ga", "Ma", "Pa", "Dha", "Ni"
+    // but also may return variants. We display 7 canonical names.
+    const SWARAS = ["Sa", "Re", "Ga", "Ma", "Pa", "Dha", "Ni"];
+    const swaraBars = document.getElementById("swaraBars");
+    SWARAS.forEach(s => {
+        const col = document.createElement("div");
+        col.className = "swara-col";
+        col.innerHTML = `<div class="s-bar" id="sbar-${s}" style="height:4px"></div><div class="swara-name">${s}</div>`;
+        swaraBars.appendChild(col);
+    });
+
+    // Build spectrogram bars
+    const specDisplay = document.getElementById("specDisplay");
+    for (let i = 0; i < 55; i++) {
+        const b = document.createElement("div");
+        b.className = "sp-bar";
+        b.style.height = "4px";
+        specDisplay.appendChild(b);
+    }
+
+    // File handling
+    const dropZone = document.getElementById("dropZone");
+    const audioFileInput = document.getElementById("audioFile");
+    const analyzeBtnEl = document.getElementById("analyzeBtn");
+    const fileReady = document.getElementById("fileReady");
+    let selectedFile = null;
+
+    analyzeBtnEl.addEventListener("click", (e) => { e.preventDefault(); analyzeAudio(e); });
+
+    // Click anywhere on drop zone → open file dialog
+    dropZone.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        audioFileInput.click();
+    });
+
+    // File chosen from OS dialog
+    audioFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        console.log("FILE INPUT CHANGE:", file ? file.name : "none");
+        if (file) handleFile(file);
+    });
+
+    dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", e => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        const file = e.dataTransfer.files[0];
+        if (file) handleFile(file);
+    });
+
+    function handleFile(file) {
+        selectedFile = file;
+        const mb = (file.size / 1024 / 1024).toFixed(2);
+
+        // Very obvious visual confirmation of file selected
+        dropZone.style.border = "2px solid #22c55e";
+        dropZone.style.background = "rgba(34,197,94,0.05)";
+        document.getElementById("dropTitle").textContent = "\u2705 " + file.name;
+        document.getElementById("dropTitle").style.color = "#22c55e";
+        fileReady.textContent = mb + " MB \u2014 ready to analyze";
+        fileReady.style.color = "#22c55e";
+
+        analyzeBtnEl.disabled = false;
+        analyzeBtnEl.style.opacity = "1";
+        analyzeBtnEl.classList.remove("done");
+        analyzeBtnEl.textContent = "\u25B6 Analyze Audio";
+        document.getElementById("statusText").textContent = "";
+        drawWaveformPlaceholder();
+        console.log("handleFile complete \u2014 button enabled:", !analyzeBtnEl.disabled, "file:", file.name);
+    }
+
+    function drawWaveformPlaceholder() {
+        const bars = waveformDisplay.querySelectorAll(".w-bar");
+        waveformDisplay.classList.add("active");
+        bars.forEach(b => { b.style.height = (Math.random() * 55 + 8) + "px"; });
+    }
+
+    function drawSpectrogram() {
+        const bars = specDisplay.querySelectorAll(".sp-bar");
+        specDisplay.classList.add("active");
+        bars.forEach(b => { b.style.height = (Math.random() * 90 + 10) + "px"; });
+    }
+
+    // ─── FIX 1: Swara distribution rendering ───────────────────────────────
+    function updateSwaraBars(swaraDistribution) {
+        // Defensive: always update bars (never leave them in a stale empty state).
+        const dist = swaraDistribution && typeof swaraDistribution === "object" ? swaraDistribution : {};
+
+        // 🔥 STRICT MODE: Direct 1-to-1 mapping (no grouping of variants)
+        // Backend now handles all filtering, so we trust exact keys only
+        const keyMap = {
+            "Sa": ["Sa"],
+            "Re": ["Re"],
+            "Ga": ["Ga"],
+            "Ma": ["Ma"],
+            "Pa": ["Pa"],
+            "Dha": ["Dha"],
+            "Ni": ["Ni"]
+        };
+
+        function getValForSwara(sw) {
+            const keys = keyMap[sw] || [sw];
+            return keys.reduce((acc, k) => acc + (Number(dist[k]) || 0), 0);
+        }
+
+        const swaraVals = {};
+        let maxVal = 0;
+        SWARAS.forEach(sw => {
+            const v = getValForSwara(sw);
+            swaraVals[sw] = v;
+            if (v > maxVal) maxVal = v;
+        });
+        if (maxVal <= 0) maxVal = 1; // avoid divide-by-zero
+
+        SWARAS.forEach(s => {
+            const barEl = document.getElementById(`sbar-${s}`);
+            if (!barEl) return;
+
+            const v = swaraVals[s] || 0;
+            const heightPx = Math.max(4, (v / maxVal) * 90);
+            barEl.style.height = heightPx + "px";
+            barEl.classList.toggle("lit", v > 0);
+        });
+    }
+
+    // ─── FIX 2: Stem audio players rendering ───────────────────────────────
+    const STEM_META = {
+        tabla: { icon: "🥁", label: "Tabla (Percussion)" },
+        melody: { icon: "🎵", label: "Melody (Sitar/Bansuri)" }
+    };
+
+    function updateStems(stems) {
+        const stemsList = document.getElementById("stemsList");
+        if (!stems || Object.keys(stems).length === 0) {
+            stemsList.innerHTML = `<p class="stems-empty">No stems available for this track.</p>`;
+            return;
+        }
+
+        stemsList.innerHTML = "";
+        Object.entries(stems).forEach(([key, url]) => {
+            if (!url) return;
+            const meta = STEM_META[key] || { icon: "🎶", label: key };
+            const fullUrl = `http://127.0.0.1:8000${url}`;
+            const fileName = url.split('/').pop();
+
+            const row = document.createElement("div");
+            row.className = "stem-row fade-up";
+            row.innerHTML = `
+                <span class="stem-icon">${meta.icon}</span>
+                <span class="stem-name">${meta.label} → ${fileName}</span>
+                <audio class="stem-player" controls src="${fullUrl}"></audio>
+            `;
+            stemsList.appendChild(row);
+        });
+
+        if (stemsList.children.length === 0) {
+            stemsList.innerHTML = `<p class="stems-empty">No stems available for this track.</p>`;
+        } else {
+            // Add explanatory note
+            const note = document.createElement("p");
+            note.style.fontSize = "0.75rem";
+            note.style.color = "var(--muted)";
+            note.style.marginTop = "12px";
+            note.innerHTML = "Note: Melody contains all non-percussion instruments due to model limitations.";
+            stemsList.appendChild(note);
+        }
+    }
+
+    // ─── FIX 3: Helper to clear empty-val class when real data arrives ─────
+    function setIntelValue(elId, value, confElId, confValue) {
+        const el = document.getElementById(elId);
+        el.textContent = value || "--";
+        el.classList.toggle("empty-val", !value || value === "--");
+
+        if (confElId) {
+            const confEl = document.getElementById(confElId);
+            confEl.textContent = confValue || "";
+        }
+    }
+
+    // ─── PIPELINE ANIMATION ───────────────────────────────────────────────
+    function runPipelineAnimation(statusEl) {
+        const steps = [
+            "📤 Uploading audio...",
+            "🥁 Detecting instruments...",
+            "🎛️ Separating audio (Demucs)...",
+            "🎼 Estimating pitch & tonic...",
+            "📊 Mapping swaras...",
+            "🎵 Predicting raga..."
+        ];
+
+        const modalBackdrop = document.getElementById("pipelineBackdrop");
+        const modalEl = document.getElementById("pipelineModal");
+        const modalText = document.getElementById("pipelineText");
+
+        let currentStepIndex = 0;
+        let animationInterval;
+        let isAnimating = true;
+
+        // Show modal backdrop and popup
+        modalBackdrop.classList.add("active");
+        modalEl.classList.add("active");
+
+        // Start with first step
+        modalText.textContent = steps[0];
+
+        function nextStep() {
+            if (!isAnimating) return;
+
+            // Add fade effect
+            modalText.classList.add("fade");
+
+            // After fade, change text and remove fade class
+            setTimeout(() => {
+                if (isAnimating) {
+                    currentStepIndex = (currentStepIndex + 1) % steps.length;
+                    modalText.textContent = steps[currentStepIndex];
+                    modalText.classList.remove("fade");
+                }
+            }, 250);
+        }
+
+        // Change step every 2.5 seconds
+        animationInterval = setInterval(nextStep, 2500);
+
+        return () => {
+            isAnimating = false;
+            clearInterval(animationInterval);
+            // Hide modal backdrop and popup
+            modalBackdrop.classList.remove("active");
+            modalEl.classList.remove("active");
+            modalText.textContent = "🚀";
+        };
+    }
+
+    // ─── ANALYZE ───────────────────────────────────────────────────────────
+let isRunning = false;
+
+async function analyzeAudio(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (isRunning) { console.warn("⚠️ Already running, ignoring click"); return; }
+    isRunning = true;
+
+    const btn = document.getElementById("analyzeBtn");
+    const statusText = document.getElementById("statusText");
+    let stopAnimation = null;
+
+    // ── helper: show error on screen AND in console ──
+    function showErr(msg) {
+        if (stopAnimation) stopAnimation();
+        console.error("🔥 SwarX Error:", msg);
+        statusText.style.color = "#e53e3e";
+        statusText.textContent = "❌ " + msg;
+        btn.textContent = "Analyze Audio";
+        btn.classList.remove("done");
+        btn.disabled = false;
+        isRunning = false;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Analyzing...";
+    statusText.style.color = "";
+    stopAnimation = runPipelineAnimation(statusText);
+
+    // ── Step 1: get file ──
+    const fileInput = document.getElementById("audioFile");
+    const file = (fileInput && fileInput.files && fileInput.files.length)
+        ? fileInput.files[0] : selectedFile;
+
+    console.log("📁 File:", file ? `${file.name} (${(file.size/1024/1024).toFixed(2)} MB)` : "NONE");
+
+    if (!file) { showErr("No file selected — click Browse Files first."); return; }
+
+    // ── Step 2: build FormData ──
+    const formData = new FormData();
+    formData.append("file", file, file.name);
+
+    // ── Step 3: fetch ──
+    let response;
+    try {
+        console.log("📤 POST http://127.0.0.1:8000/analyze");
+        response = await fetch("http://127.0.0.1:8000/analyze", {
+            method: "POST",
+            body: formData
+            // ⚠️ NO Content-Type header — browser sets multipart boundary
+        });
+        console.log("📥 Status:", response.status, response.statusText);
+    } catch (netErr) {
+        showErr("Cannot reach backend at 127.0.0.1:8000 — is the FastAPI server running?");
+        return;
+    }
+
+    // ── Step 4: parse JSON ──
+    let data;
+    try {
+        data = await response.json();
+        console.log("✅ Response JSON:", data);
+    } catch (parseErr) {
+        const raw = await response.text().catch(() => "(unreadable)");
+        showErr(`Backend returned non-JSON (status ${response.status}): ${raw.slice(0,200)}`);
+        return;
+    }
+
+    if (!response.ok) {
+        showErr(`Backend error ${response.status}: ${data.detail || JSON.stringify(data)}`);
+        return;
+    }
+
+    // ── Step 5: render every field ──
+    try {
+        // INSTRUMENT — field: detected_instruments (string[])
+        const instruments = Array.isArray(data.detected_instruments) && data.detected_instruments.length
+            ? data.detected_instruments.join(", ") : "None detected";
+        const instrEl = document.getElementById("instrValue");
+        instrEl.innerText = instruments;
+        instrEl.classList.remove("empty-val");
+        console.log("🎸 Instruments:", instruments);
+
+        // INSTRUMENT CONFIDENCE — field: instrument_confidence ({name: float})
+        const instrConf = document.getElementById("instrConf");
+        if (instrConf && data.instrument_confidence) {
+            instrConf.innerHTML = Object.entries(data.instrument_confidence)
+                .sort((a,b) => b[1]-a[1])
+                .map(([k,v]) => `<span style="margin-right:6px;font-size:0.72rem">${k} <b style="color:var(--accent)">${(v*100).toFixed(0)}%</b></span>`)
+                .join("");
+        }
+
+        // RAGA — field: raga (string)
+        const ragaEl = document.getElementById("ragaValue");
+        
+        // 🔥 HANDLE "Not Applicable" for percussion-only tracks
+        if (data.raga === "Not Applicable") {
+            ragaEl.innerText = "—";
+            ragaEl.classList.add("empty-val");
+            console.log("🎵 Raga: Not Applicable (percussion-only)");
+        } else {
+            ragaEl.innerText = data.raga || "Unknown";
+            ragaEl.classList.remove("empty-val");
+            console.log("🎵 Raga:", data.raga);
+        }
+
+        // RAGA CONFIDENCE — field: raga_confidence (float 0-1)
+        const ragaConfEl = document.getElementById("ragaConf");
+        if (ragaConfEl) {
+            // Hide confidence for non-applicable ragas
+            if (data.raga === "Not Applicable") {
+                ragaConfEl.innerText = "";
+            } else {
+                const rc = parseFloat(data.raga_confidence);
+                ragaConfEl.innerText = isNaN(rc) ? "" : (rc*100).toFixed(0) + "% confidence";
+            }
+        }
+
+        // TONIC — field: tonic (float Hz)
+        const tonic = parseFloat(data.tonic);
+        const tonicEl = document.getElementById("tonicValue");
+        const tonicUnitEl = document.getElementById("tonicUnit");
+        tonicEl.innerText = (!isNaN(tonic) && tonic > 0) ? tonic.toFixed(2) : "--";
+        if (tonicUnitEl) tonicUnitEl.innerText = (!isNaN(tonic) && tonic > 0) ? "Hz" : "";
+        tonicEl.classList.remove("empty-val");
+        console.log("🎼 Tonic:", tonic, "Hz");
+
+        // 🔥 RAGA-BASED SAFETY FILTER (frontend validation)
+        // Ensure we only show swaras allowed in the detected raga
+        const RAGA_SWARAS = {
+            "Shankarabharanam": ["Sa", "Re", "Ga", "Ma", "Pa", "Dha", "Ni"],
+            "Kalyani": ["Sa", "Re", "Ga", "Tivra Ma", "Pa", "Dha", "Ni"],
+            "Mohanam": ["Sa", "Re", "Ga", "Pa", "Dha"],
+            "Hamsadhwani": ["Sa", "Re", "Ga", "Pa", "Ni"]
+        };
+
+        let filteredSwaras = data.swara_distribution || {};
+        
+        if (data.raga && RAGA_SWARAS[data.raga]) {
+            const allowedSwaras = RAGA_SWARAS[data.raga];
+            const beforeFilter = Object.keys(filteredSwaras);
+            
+            // Filter to only allowed swaras
+            filteredSwaras = Object.fromEntries(
+                Object.entries(filteredSwaras).filter(([k]) => allowedSwaras.includes(k))
+            );
+            
+            const afterFilter = Object.keys(filteredSwaras);
+            const removed = beforeFilter.filter(s => !afterFilter.includes(s));
+            
+            if (removed.length > 0) {
+                console.log("🔍 Frontend safety filter:", {
+                    raga: data.raga,
+                    removed: removed,
+                    message: "Non-raga tones filtered (possibly gamakam/noise)"
+                });
+            }
+        }
+
+        // SWARA DISTRIBUTION — field: swara_distribution ({Sa:%, Re:%, ...})
+        updateSwaraBars(filteredSwaras);
+        console.log("📊 Swaras (after raga filtering):", filteredSwaras);
+
+        // STEMS — field: stems ({tabla: "/download/...", sitar: "/download/..."})
+        updateStems(data.stems || {});
+        console.log("🎛️ Stems:", data.stems);
+
+        // SPECTROGRAM decorative
+        drawSpectrogram();
+
+        btn.textContent = "✓ Analysis Complete";
+        btn.classList.add("done");
+        btn.disabled = false;
+        statusText.style.color = "#22c55e";
+        stopAnimation();
+        statusText.textContent = "✅ Analysis complete!";
+        console.log("🏁 Render complete.");
+
+    } catch (renderErr) {
+        showErr("Rendering failed: " + renderErr.message);
+        return;
+    }
+
+    isRunning = false;
+}
+window.analyzeAudio = analyzeAudio;
+</script>
+</body>
+</html>

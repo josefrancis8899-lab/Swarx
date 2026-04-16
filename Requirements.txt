@@ -1,0 +1,12 @@
+tensorflow
+tensorflow-hub
+torch
+torchaudio
+demucs
+librosa
+numpy
+scikit-learn
+joblib
+matplotlib
+soundfile
+scipy

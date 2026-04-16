@@ -1,0 +1,7 @@
+swarx_env/
+__pycache__/
+*.pyc
+.env
+Outputs/
+*.wav
+*.mp3

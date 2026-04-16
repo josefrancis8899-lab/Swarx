@@ -1,0 +1,11 @@
+{
+    "liveServer.settings.ignoreFiles": [
+        "**/*.wav",
+        "**/*.mp3",
+        "**/*.flac",
+        "Outputs/**",
+        "Uploads/**",
+        "**/htdemucs/**",
+        "**/Separated/**"
+    ]
+}
